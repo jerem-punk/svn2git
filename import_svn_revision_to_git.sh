@@ -8,23 +8,35 @@ if [ -z "$REVISION" ]; then
   exit 1
 fi
 
-# Update the SVN working copy to the requested revision
+# Update SVN working copy
 svn update -r "$REVISION" SVN
 
-# Sync the SVN tree into the Git repo
+# Sync into Git repo
 rsync -a --delete \
   --exclude='.svn' \
   --exclude='.git' \
   SVN/ GIT/
 
-# Stage everything in Git
+# Stage changes
 git -C GIT add -A
 
-# Skip empty imports
+# Skip if nothing changed
 if git -C GIT diff --cached --quiet; then
   echo "No changes for $REVISION"
   exit 0
 fi
 
-# Create one Git commit for this SVN revision
-git -C GIT commit -m "import $REVISION"
+# Get SVN commit message (XML format)
+XML="$(svn log --xml -r "$REVISION" SVN)"
+
+# Extract <msg>...</msg> (multiline safe)
+MESSAGE="$(printf '%s\n' "$XML" | sed -n '/<msg>/,/<\/msg>/p' | sed '1s/.*<msg>//; $s/<\/msg>.*//')"
+
+# Fallback if empty
+if [ -z "$MESSAGE" ]; then
+  MESSAGE="(no message)"
+fi
+
+# Commit in Git
+git -C GIT commit -m "$REVISION - $MESSAGE"
+
