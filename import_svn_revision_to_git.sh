@@ -29,8 +29,11 @@ fi
 # Get SVN commit message (XML format)
 XML="$(svn log --xml -r "$REVISION" SVN)"
 
-# Extract <msg>...</msg> (multiline safe)
-MESSAGE="$(printf '%s\n' "$XML" | sed -n '/<msg>/,/<\/msg>/p' | sed '1s/.*<msg>//; $s/<\/msg>.*//')"
+# Parse the XML log with fxp and extract the message with jq.
+MESSAGE="$(printf '%s\n' "$XML" \
+  | fxp x2j \
+  | jq -r '.log.logentry.msg // ""'
+)"
 
 # Fallback if empty
 if [ -z "$MESSAGE" ]; then
@@ -39,4 +42,3 @@ fi
 
 # Commit in Git
 git -C GIT commit -m "$REVISION - $MESSAGE"
-
