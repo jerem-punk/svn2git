@@ -26,13 +26,18 @@ if git -C GIT diff --cached --quiet; then
   exit 0
 fi
 
-# Get SVN commit message (XML format)
+# Get SVN log entry as XML
 XML="$(svn log --xml -r "$REVISION" SVN)"
 
-# Parse the XML log with fxp and extract the message with jq.
+# Parse the XML log with fxp and extract the message and author with jq.
 MESSAGE="$(printf '%s\n' "$XML" \
   | fxp x2j \
   | jq -r '.log.logentry.msg // ""'
+)"
+
+AUTHOR_NAME="$(printf '%s\n' "$XML" \
+  | fxp x2j \
+  | jq -r '.log.logentry.author // ""'
 )"
 
 # Fallback if empty
@@ -40,5 +45,13 @@ if [ -z "$MESSAGE" ]; then
   MESSAGE="(no message)"
 fi
 
+if [ -z "$AUTHOR_NAME" ]; then
+  AUTHOR_NAME="svn"
+fi
+
+AUTHOR_EMAIL="${AUTHOR_NAME// /_}@svn.local"
+
 # Commit in Git
-git -C GIT commit -m "$REVISION - $MESSAGE"
+git -C GIT commit \
+  --author "$AUTHOR_NAME <$AUTHOR_EMAIL>" \
+  -m "$REVISION - $MESSAGE"
