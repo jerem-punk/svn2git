@@ -25,8 +25,10 @@ fi
 
 REVISION_INDEX="$(awk -v target="$NEXT_REVISION" '$0 == target { print NR; exit }' revisions.txt)"
 REVISION_TOTAL="$(wc -l < revisions.txt | tr -d ' ')"
+GIT_SIZE="$(du -sh GIT/.git | awk '{print $1}')"
+GIT_FILE_COUNT="$(find GIT -path 'GIT/.git' -prune -o -type f -print | wc -l | tr -d ' ')"
 
-gum spin --title="Updating to revision $NEXT_REVISION [$REVISION_INDEX/$REVISION_TOTAL]" -- ./import_svn_revision_to_git.sh "$NEXT_REVISION"
+gum spin --title="Updating to revision $NEXT_REVISION [$REVISION_INDEX/$REVISION_TOTAL] [$GIT_SIZE, $GIT_FILE_COUNT files]" -- ./import_svn_revision_to_git.sh "$NEXT_REVISION"
 
 LAST_AUTHOR="$(git -C GIT log -1 --pretty=format:%an)"
 LAST_DATE="$(git -C GIT log -1 --date=format:%Y-%m-%d --pretty=format:%ad)"
