@@ -29,10 +29,15 @@ REVISION_TOTAL="$(wc -l < revisions.txt | tr -d ' ')"
 gum spin --title="Updating to revision $NEXT_REVISION [$REVISION_INDEX/$REVISION_TOTAL]" -- ./import_svn_revision_to_git.sh "$NEXT_REVISION"
 
 LAST_AUTHOR="$(git -C GIT log -1 --pretty=format:%an)"
-LAST_DATE="$(git -C GIT log -1 --pretty=format:%aI)"
+LAST_DATE="$(git -C GIT log -1 --date=format:%Y-%m-%d --pretty=format:%ad)"
 LAST_MESSAGE="$(git -C GIT log -1 --pretty=format:%s)"
+LAST_NUMSTAT="$(git -C GIT show --numstat --format= -1 HEAD)"
+LAST_ADDED="$(printf '%s\n' "$LAST_NUMSTAT" | awk '{ added += ($1 == "-" ? 0 : $1) } END { print added + 0 }')"
+LAST_DELETED="$(printf '%s\n' "$LAST_NUMSTAT" | awk '{ deleted += ($2 == "-" ? 0 : $2) } END { print deleted + 0 }')"
 
-printf '%s %s %s\n' \
-  "$(gum style --foreground 12 "$LAST_AUTHOR")" \
-  "$(gum style --foreground 10 "$LAST_DATE")" \
-  "$(gum style --foreground 8 "$LAST_MESSAGE")"
+printf '%s %s %s %s %s\n' \
+  "$(gum style --foreground 8 -- "$LAST_DATE")" \
+  "$(gum style --foreground 12 -- "$LAST_AUTHOR")" \
+  "$(gum style --foreground 10 -- "+$LAST_ADDED")" \
+  "$(gum style --foreground 9 -- "-$LAST_DELETED")" \
+  "$(gum style --foreground 15 -- "$LAST_MESSAGE")"
