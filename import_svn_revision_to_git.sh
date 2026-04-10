@@ -26,19 +26,13 @@ if git -C GIT diff --cached --quiet; then
   exit 0
 fi
 
-# Get SVN log entry as XML
+# Get SVN log entry as XML, then convert it once to JSON for field extraction.
 XML="$(svn log --xml -r "$REVISION" SVN)"
+JSON="$(printf '%s\n' "$XML" | fxp x2j)"
 
-# Parse the XML log with fxp and extract the message and author with jq.
-MESSAGE="$(printf '%s\n' "$XML" \
-  | fxp x2j \
-  | jq -r '.log.logentry.msg // ""'
-)"
-
-AUTHOR_NAME="$(printf '%s\n' "$XML" \
-  | fxp x2j \
-  | jq -r '.log.logentry.author // ""'
-)"
+MESSAGE="$(printf '%s\n' "$JSON" | jq -r '.log.logentry.msg // ""')"
+AUTHOR_NAME="$(printf '%s\n' "$JSON" | jq -r '.log.logentry.author // ""')"
+COMMIT_DATE="$(printf '%s\n' "$JSON" | jq -r '.log.logentry.date // ""')"
 
 # Fallback if empty
 if [ -z "$MESSAGE" ]; then
@@ -51,7 +45,9 @@ fi
 
 AUTHOR_EMAIL="${AUTHOR_NAME// /_}@svn.local"
 
-# Commit in Git
-git -C GIT commit \
-  --author "$AUTHOR_NAME <$AUTHOR_EMAIL>" \
-  -m "$REVISION - $MESSAGE"
+# Commit in Git with SVN author identity and timestamp.
+GIT_AUTHOR_DATE="$COMMIT_DATE" \
+GIT_COMMITTER_DATE="$COMMIT_DATE" \
+  git -C GIT commit \
+    --author "$AUTHOR_NAME <$AUTHOR_EMAIL>" \
+    -m "$REVISION - $MESSAGE"
