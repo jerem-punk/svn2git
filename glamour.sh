@@ -23,7 +23,10 @@ if [ -z "$NEXT_REVISION" ]; then
   exit 1
 fi
 
-gum spin --title="Updating to revision $NEXT_REVISION" -- ./import_svn_revision_to_git.sh "$NEXT_REVISION"
+REVISION_INDEX="$(awk -v target="$NEXT_REVISION" '$0 == target { print NR; exit }' revisions.txt)"
+REVISION_TOTAL="$(wc -l < revisions.txt | tr -d ' ')"
+
+gum spin --title="Updating to revision $NEXT_REVISION [$REVISION_INDEX/$REVISION_TOTAL]" -- ./import_svn_revision_to_git.sh "$NEXT_REVISION"
 
 LAST_AUTHOR="$(git -C GIT log -1 --pretty=format:%an)"
 LAST_DATE="$(git -C GIT log -1 --pretty=format:%aI)"
