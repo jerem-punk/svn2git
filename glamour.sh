@@ -42,4 +42,4 @@ printf '%s %s %s %s %s\n' \
   "$(gum style --foreground 12 -- "$LAST_AUTHOR")" \
   "$(gum style --foreground 10 -- "+$LAST_ADDED")" \
   "$(gum style --foreground 9 -- "-$LAST_DELETED")" \
-  "$(gum style --foreground 15 -- "$LAST_MESSAGE")"
+  "$(gum style --foreground 7 -- "$LAST_MESSAGE")"
